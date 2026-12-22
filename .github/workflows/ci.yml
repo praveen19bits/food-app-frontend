@@ -1,23 +1,32 @@
+# The whole pipeline lives in praveen19bits/platform-ci, so this stays ~15 lines and
+# every frontend gets the same security checks; improvements arrive in one place.
+# See platform-ci/templates/caller-ci-frontend.yml.
 name: ci
 
 on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
 
+# A newer push to the same branch cancels the older, still-running pipeline
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+# Upper bound of what the reusable workflow's jobs may request
+permissions:
+  contents: read
+  security-events: write   # upload SARIF (CodeQL, Trivy) to the Security tab
+  actions: read             # CodeQL
+  id-token: write           # cosign keyless signing
+
 jobs:
-  build:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
-        with:
-          node-version: 24
-          cache: npm
-      - run: npm ci
-      - run: npm run lint
-      - run: npm run build
+  pipeline:
+    uses: praveen19bits/platform-ci/.github/workflows/node-ci.yml@main
+    with:
+      service-name: food-app-frontend   # = image name = ArgoCD app = Kubernetes namespace
+      dockerhub-username: praveen19bits # not a secret: the public Docker Hub namespace
+      build-args: |
+        VITE_API_BASE_URL=http://food-app.localtest.me
+    secrets: inherit                    # DOCKERHUB_TOKEN, OPS_REPO_TOKEN
