@@ -1,16 +1,32 @@
-# React + Vite
+# food-app-frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+React + Vite frontend for [food-app](https://github.com/praveen19bits/food-app). Deployed
+independently from the Spring Boot backend — see `food-app`'s `CorsConfig` for the
+backend-side counterpart of this split.
 
-Currently, two official plugins are available:
+## Local development
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+```bash
+npm install
+npm run dev
+```
 
-## React Compiler
+By default the dev server proxies `/api/*` to `http://localhost:8080` (the backend
+running locally), so the browser sees everything as same-origin and no CORS
+configuration is needed. Override with `VITE_PORT` / `SPRING_BOOT_PORT` env vars if
+either service runs on a different port.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Production build
 
-## Expanding the Oxlint configuration
+```bash
+VITE_API_BASE_URL=https://api.food-app.example.com npm run build
+```
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+`VITE_API_BASE_URL` must point at the deployed backend; without it, API calls are
+relative and only work behind a proxy that forwards `/api/*` to the backend. The build
+output in `dist/` is a static site — serve it from any static host or via the included
+`Dockerfile` (nginx, with SPA fallback for client-side routes).
+
+Because the frontend and backend are different origins in production, requests are
+sent with `credentials: 'include'` and the backend's `CorsConfig` must allow this
+origin with credentials.

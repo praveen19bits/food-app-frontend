@@ -1,4 +1,7 @@
-const API_BASE_URL = '/api'
+// In dev, left empty so requests go through the Vite proxy (see vite.config.js)
+// and stay same-origin. In production, set VITE_API_BASE_URL to the deployed
+// backend's origin, e.g. https://api.food-app.example.com
+const API_BASE_URL = `${import.meta.env.VITE_API_BASE_URL ?? ''}/api`
 
 export class ApiError extends Error {
   constructor(message, status, data) {
@@ -28,7 +31,10 @@ async function fetchApi(endpoint, options = {}) {
   }
 
   const response = await fetch(`${API_BASE_URL}${endpoint}`, {
-    credentials: 'same-origin',
+    // 'include' (not 'same-origin') because the backend may be on a
+    // different origin in production; the backend's CORS config must grant
+    // this origin credentialed access (see CorsConfig on the backend).
+    credentials: 'include',
     ...options,
     method,
     headers
