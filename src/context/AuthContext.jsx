@@ -81,8 +81,15 @@ export function AuthProvider({ children }) {
     return me
   }, [])
 
+  // Only forgets the user once the server has ended the session. If the request
+  // fails, the caller must say so: the user may still be logged in.
+  const logout = useCallback(async () => {
+    await authService.logout()
+    setSession(LOGGED_OUT)
+  }, [])
+
   return (
-    <AuthContext.Provider value={{ status, user, sessionExpired, retry, signup, login }}>
+    <AuthContext.Provider value={{ status, user, sessionExpired, retry, signup, login, logout }}>
       {children}
     </AuthContext.Provider>
   )
