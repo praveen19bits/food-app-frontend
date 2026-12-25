@@ -1,49 +1,91 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react'
 import { authService } from '../services/authService'
-import { ApiError } from '../services/api'
+import { ApiError, onUnauthorized } from '../services/api'
 
 const AuthContext = createContext(null)
 
+// status: 'loading' until the server has said whether there is a session,
+// 'unavailable' if it couldn't be asked, otherwise 'ready'.
+const LOADING = { status: 'loading', user: null, sessionExpired: false }
+const UNAVAILABLE = { status: 'unavailable', user: null, sessionExpired: false }
+const LOGGED_OUT = { status: 'ready', user: null, sessionExpired: false }
+const EXPIRED = { status: 'ready', user: null, sessionExpired: true }
+const loggedIn = (user) => ({ status: 'ready', user, sessionExpired: false })
+
 export function AuthProvider({ children }) {
-  const [user, setUser] = useState(null)
-  const [loading, setLoading] = useState(true)
+  const [session, setSession] = useState(LOADING)
+  const { status, user, sessionExpired } = session
+  const isLoggedIn = user !== null
 
   useEffect(() => {
+    if (status !== 'loading') return undefined
     let cancelled = false
 
     authService
       .me()
       .then((me) => {
-        if (!cancelled) setUser(me)
+        if (!cancelled) setSession(loggedIn(me))
       })
       .catch((err) => {
-        if (!(err instanceof ApiError && err.status === 401)) {
+        if (cancelled) return
+        // 401: no session. 404: the session's account no longer exists.
+        if (err instanceof ApiError && (err.status === 401 || err.status === 404)) {
+          setSession(LOGGED_OUT)
+        } else {
           console.error('Failed to load current session', err)
+          setSession(UNAVAILABLE)
         }
-        if (!cancelled) setUser(null)
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false)
       })
 
     return () => {
       cancelled = true
     }
-  }, [])
+  }, [status])
+
+  // Any request can be the one that finds the session has expired. A 401 while
+  // logged out is something else, such as a wrong password.
+  useEffect(() => onUnauthorized(() => setSession((current) => (current.user ? EXPIRED : current))), [])
+
+  // A tab may be reopened days later, so check the session before the user
+  // starts doing something. An expired one is handled by onUnauthorized above.
+  useEffect(() => {
+    if (!isLoggedIn) return undefined
+
+    function checkSession() {
+      if (document.visibilityState !== 'visible') return
+      authService
+        .me()
+        .then((me) => setSession((current) => (current.user ? loggedIn(me) : current)))
+        .catch((err) => {
+          if (!(err instanceof ApiError && err.status === 401)) {
+            console.error('Failed to check current session', err)
+          }
+        })
+    }
+
+    document.addEventListener('visibilitychange', checkSession)
+    return () => document.removeEventListener('visibilitychange', checkSession)
+  }, [isLoggedIn])
+
+  const retry = useCallback(() => setSession(LOADING), [])
 
   const signup = useCallback(async (data) => {
     const created = await authService.signup(data)
-    setUser(created)
+    setSession(loggedIn(created))
     return created
   }, [])
 
   const login = useCallback(async (data) => {
-    const loggedIn = await authService.login(data)
-    setUser(loggedIn)
-    return loggedIn
+    const me = await authService.login(data)
+    setSession(loggedIn(me))
+    return me
   }, [])
 
-  return <AuthContext.Provider value={{ user, loading, signup, login }}>{children}</AuthContext.Provider>
+  return (
+    <AuthContext.Provider value={{ status, user, sessionExpired, retry, signup, login }}>
+      {children}
+    </AuthContext.Provider>
+  )
 }
 
 export function useAuth() {
