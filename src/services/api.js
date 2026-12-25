@@ -17,6 +17,10 @@ function readCsrfCookie() {
   return match ? decodeURIComponent(match[1]) : null
 }
 
+// The API repeats the token in a header of its responses. On a different host
+// its cookie isn't in document.cookie, so the header is the only way to get it.
+let lastCsrfToken = null
+
 let unauthorizedListener = null
 
 // Calls the listener whenever a request is rejected because there is no valid
@@ -35,7 +39,8 @@ async function fetchApi(endpoint, options = {}) {
   const headers = { 'Content-Type': 'application/json', ...options.headers }
 
   if (MUTATING_METHODS.has(method)) {
-    const csrfToken = readCsrfCookie()
+    // The cookie comes first: other windows share it, so it is never out of date.
+    const csrfToken = readCsrfCookie() ?? lastCsrfToken
     if (csrfToken) {
       headers['X-XSRF-TOKEN'] = csrfToken
     }
@@ -50,6 +55,8 @@ async function fetchApi(endpoint, options = {}) {
     method,
     headers
   })
+
+  lastCsrfToken = response.headers.get('X-XSRF-TOKEN') ?? lastCsrfToken
 
   if (!response.ok) {
     if (response.status === 401) unauthorizedListener?.()
