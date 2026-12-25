@@ -83,3 +83,41 @@ body {
 .btn-auth-primary:disabled {
   opacity: 0.7;
 }
+
+.auth-card .form-check-input:checked {
+  background-color: var(--lr-maroon-700);
+  border-color: var(--lr-maroon-700);
+}
+
+.app-header {
+  background: rgba(255, 255, 255, 0.9);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid #e7e5e4;
+}
+
+.app-header-inner {
+  max-width: 64rem;
+  height: 4rem;
+  margin: 0 auto;
+  padding: 0 1.25rem;
+}
+
+.app-header-brand {
+  color: var(--lr-maroon-900);
+  font-size: 1.125rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.app-avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  background: var(--lr-maroon-700);
+  color: white;
+  font-size: 0.75rem;
+  font-weight: 600;
+}

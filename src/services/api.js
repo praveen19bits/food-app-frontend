@@ -17,6 +17,17 @@ function readCsrfCookie() {
   return match ? decodeURIComponent(match[1]) : null
 }
 
+let unauthorizedListener = null
+
+// Calls the listener whenever a request is rejected because there is no valid
+// session. Returns a function that removes it.
+export function onUnauthorized(listener) {
+  unauthorizedListener = listener
+  return () => {
+    if (unauthorizedListener === listener) unauthorizedListener = null
+  }
+}
+
 const MUTATING_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE'])
 
 async function fetchApi(endpoint, options = {}) {
@@ -41,6 +52,7 @@ async function fetchApi(endpoint, options = {}) {
   })
 
   if (!response.ok) {
+    if (response.status === 401) unauthorizedListener?.()
     const errorData = await response.json().catch(() => ({}))
     const message = errorData.detail || `Request failed with status ${response.status}`
     throw new ApiError(message, response.status, errorData)

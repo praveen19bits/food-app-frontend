@@ -7,10 +7,10 @@ export default function AuthPage() {
   const [tab, setTab] = useState('login')
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState(null)
-  const [loginForm, setLoginForm] = useState({ email: '', password: '' })
+  const [loginForm, setLoginForm] = useState({ email: '', password: '', keepLoggedIn: true })
   const [signupForm, setSignupForm] = useState({ name: '', email: '', password: '' })
 
-  const { login, signup } = useAuth()
+  const { login, signup, sessionExpired } = useAuth()
   const navigate = useNavigate()
 
   function describeError(err) {
@@ -102,6 +102,12 @@ export default function AuthPage() {
               </li>
             </ul>
 
+            {sessionExpired && !error && (
+              <div className="alert alert-warning py-2" role="status">
+                Your session has expired. Please log in again.
+              </div>
+            )}
+
             {error && (
               <div className="alert alert-danger py-2" role="alert">
                 {error}
@@ -135,6 +141,18 @@ export default function AuthPage() {
                     value={loginForm.password}
                     onChange={(e) => setLoginForm({ ...loginForm, password: e.target.value })}
                   />
+                </div>
+                <div className="form-check mb-0">
+                  <input
+                    id="login-keep"
+                    type="checkbox"
+                    className="form-check-input"
+                    checked={loginForm.keepLoggedIn}
+                    onChange={(e) => setLoginForm({ ...loginForm, keepLoggedIn: e.target.checked })}
+                  />
+                  <label className="form-check-label small text-secondary" htmlFor="login-keep">
+                    Keep me logged in
+                  </label>
                 </div>
                 <button type="submit" className="btn btn-auth-primary" disabled={submitting}>
                   {submitting ? 'Logging in…' : 'Log in'}
