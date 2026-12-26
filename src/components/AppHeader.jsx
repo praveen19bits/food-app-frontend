@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { useAuth } from '../context/AuthContext'
+import NotificationBell from './NotificationBell'
 
 function initials(name) {
   const words = name.trim().split(/\s+/)
@@ -33,7 +34,8 @@ export default function AppHeader() {
           <i className="bi bi-egg-fried fs-4" aria-hidden="true"></i>
           <span>Lunch Roulette</span>
         </Link>
-        <div className="d-flex align-items-center gap-3">
+        <div className="d-flex align-items-center gap-2 gap-sm-3">
+          <NotificationBell />
           <div className="app-avatar" role="img" aria-label={`Logged in as ${user.name}`} title={user.name}>
             {initials(user.name)}
           </div>
