@@ -1,8 +1,8 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router'
 import { useAuth } from '../context/AuthContext'
-import { ApiError } from '../services/api'
+import { describeError } from '../services/api'
 
+// After a login, RootRoute opens the page the user came for.
 export default function AuthPage() {
   const [tab, setTab] = useState('login')
   const [submitting, setSubmitting] = useState(false)
@@ -11,18 +11,6 @@ export default function AuthPage() {
   const [signupForm, setSignupForm] = useState({ name: '', email: '', password: '' })
 
   const { login, signup, sessionExpired } = useAuth()
-  const navigate = useNavigate()
-
-  function describeError(err) {
-    if (err instanceof ApiError) {
-      const validationErrors = err.data?.errors
-      if (Array.isArray(validationErrors) && validationErrors.length > 0) {
-        return validationErrors.join(' ')
-      }
-      return err.message
-    }
-    return 'Something went wrong. Please try again.'
-  }
 
   async function handleLogin(event) {
     event.preventDefault()
@@ -30,7 +18,6 @@ export default function AuthPage() {
     setSubmitting(true)
     try {
       await login(loginForm)
-      navigate('/home')
     } catch (err) {
       setError(describeError(err))
     } finally {
@@ -44,7 +31,6 @@ export default function AuthPage() {
     setSubmitting(true)
     try {
       await signup(signupForm)
-      navigate('/home')
     } catch (err) {
       setError(describeError(err))
     } finally {

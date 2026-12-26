@@ -10,11 +10,13 @@ const LOADING = { status: 'loading', user: null, sessionExpired: false }
 const UNAVAILABLE = { status: 'unavailable', user: null, sessionExpired: false }
 const LOGGED_OUT = { status: 'ready', user: null, sessionExpired: false }
 const EXPIRED = { status: 'ready', user: null, sessionExpired: true }
+// Logged out by the user, not found to be logged out.
+const USER_LOGGED_OUT = { ...LOGGED_OUT, userLoggedOut: true }
 const loggedIn = (user) => ({ status: 'ready', user, sessionExpired: false })
 
 export function AuthProvider({ children }) {
   const [session, setSession] = useState(LOADING)
-  const { status, user, sessionExpired } = session
+  const { status, user, sessionExpired, userLoggedOut = false } = session
   const isLoggedIn = user !== null
 
   useEffect(() => {
@@ -85,11 +87,11 @@ export function AuthProvider({ children }) {
   // fails, the caller must say so: the user may still be logged in.
   const logout = useCallback(async () => {
     await authService.logout()
-    setSession(LOGGED_OUT)
+    setSession(USER_LOGGED_OUT)
   }, [])
 
   return (
-    <AuthContext.Provider value={{ status, user, sessionExpired, retry, signup, login, logout }}>
+    <AuthContext.Provider value={{ status, user, sessionExpired, userLoggedOut, retry, signup, login, logout }}>
       {children}
     </AuthContext.Provider>
   )
