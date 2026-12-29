@@ -2,7 +2,7 @@
 # Static build served by nginx. Pass the deployed backend's URL at build time:
 #   docker build --build-arg VITE_API_BASE_URL=https://api.food-app.example.com .
 
-FROM node:24-alpine AS build
+FROM node:26-alpine AS build
 WORKDIR /app
 ARG VITE_API_BASE_URL
 ENV VITE_API_BASE_URL=${VITE_API_BASE_URL}
